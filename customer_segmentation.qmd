@@ -1,0 +1,98 @@
+---
+title: "Customer Segmentation, Retention, and Marketing Allocation"
+format:
+  html:
+    toc: true
+    code-fold: true
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+library(completejourney)
+library(tidyverse)
+library(tidymodels)
+library(factoextra)
+
+data(demographics)
+data(transactions_sample)
+data(products)
+
+cutoff <- as.Date("2017-09-30")
+
+tx <- transactions_sample |>
+  mutate(date = as.Date(transaction_timestamp),
+         period = if_else(date <= cutoff, "feature", "holdout"))
+```
+
+## Data quality checks
+
+```{r}
+summary(tx |> select(quantity, sales_value, retail_disc, coupon_disc, coupon_match_disc))
+
+c(negative_sales  = sum(tx$sales_value < 0),
+  zero_sales      = sum(tx$sales_value == 0),
+  zero_quantity   = sum(tx$quantity == 0))
+
+names(products)
+```
+## Customer-level data
+
+```{r}
+feature_tx <- tx |>
+  filter(period == "feature") |>
+  left_join(products |> select(product_id, department, product_category),
+            by = "product_id")
+
+customers <- feature_tx |>
+  group_by(household_id) |>
+  summarise(
+    recency        = as.numeric(cutoff - max(date)),
+    frequency      = n_distinct(basket_id),
+    monetary       = sum(sales_value),
+    n_products     = n_distinct(product_id),
+    n_departments  = n_distinct(department, na.rm = TRUE),
+    n_categories   = n_distinct(product_category, na.rm = TRUE),
+    weeks_active   = n_distinct(week),
+    total_discount = sum(retail_disc + coupon_disc + coupon_match_disc),
+    coupon_baskets = n_distinct(basket_id[coupon_disc > 0 | coupon_match_disc > 0]),
+    .groups = "drop"
+  ) |>
+  mutate(
+    avg_basket          = monetary / frequency,
+    discount_per_dollar = if_else(monetary > 0, total_discount / monetary, NA_real_),
+    coupon_basket_share = coupon_baskets / frequency
+  )
+
+holdout_hh <- tx |> filter(period == "holdout") |>
+  distinct(household_id) |> pull(household_id)
+
+customers <- customers |>
+  mutate(retained = as.integer(household_id %in% holdout_hh))
+```
+
+```{r}
+nrow(customers)
+mean(customers$retained)
+sum(is.na(feature_tx$department))
+sum(is.na(customers$discount_per_dollar))
+summary(customers |> select(-household_id))
+```
+```{r}
+customers <- customers |> filter(monetary > 0)
+nrow(customers)
+
+behavior_vars <- c("recency", "frequency", "monetary", "avg_basket",
+                   "n_products", "n_categories", "weeks_active",
+                   "discount_per_dollar")
+
+customers |>
+  select(all_of(behavior_vars)) |>
+  pivot_longer(everything()) |>
+  ggplot(aes(value)) +
+  geom_histogram(bins = 40) +
+  facet_wrap(~ name, scales = "free")
+
+round(cor(customers[behavior_vars]), 2)
+```
