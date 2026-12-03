@@ -1,0 +1,65 @@
+# AI assistance log: Project 3
+
+I used Claude (Anthropic) in a single chat conversation, working step by
+step on 2026-12-02. Claude wrote most of the R code. I ran every chunk in
+RStudio, pasted the output back, and made the decisions listed at the end.
+Prompts below are paraphrased, not exact quotes.
+
+## Log
+
+1. **Getting started.** I asked for help with Project 3 and uploaded the
+   assignment. Claude summarized the requirements and walked me through
+   creating the RStudio project and connecting it to GitHub. I did the setup
+   and confirmed it was connected.
+
+
+2. **Customer features.** Claude wrote the household table (recency,
+   frequency, monetary, average basket, product and category counts, weeks
+   active, discount per dollar) and the `retained` outcome. Claude suggested
+   dropping the 3 zero-spend households; I ran it and we agreed.
+
+3. **PCA.** Claude wrote the PCA code (raw vs. log-transformed) and
+   interpreted the loadings, and I checked the output at each step. Claude's
+   first lean was to keep PC4 for retention; the PC scores by outcome showed
+   PC4 barely separates returners, so Claude revised that and gave
+   interpretability as the reason instead.
+
+4. **k-means.** Claude wrote code for k = 2 to 6 (elbow, silhouette, cluster
+   size), then profiles of k=3 and k=4 and a seed-stability check. Claude
+   pointed out that the silhouette values indicate weak structure and that
+   the segments are engagement tiers.
+
+
+5. **Logistic regression.** Claude wrote the train/test split, the baseline
+   model, test-set metrics, a cutoff sweep, the ROC curve, a calibration
+   plot, per-segment checks, and a comparison of four models with a manual VIF
+   calculation. I ran each chunk and pasted the output. Claude noted that
+   accuracy is no better than predicting everyone returns, that per-segment
+   AUC for Loyal Regulars rests on 2 non-returners, and that choosing a
+   cutoff on the test set makes the metrics optimistic.
+
+6. **Budget.** Claude wrote the code for segment-level spend and "spend at
+   risk." When I asked how it would answer the allocation questions, Claude
+   suggested a 20% / 65% / 15% split with reasoning, which I used. Claude had
+   earlier flagged that its own placeholder 25/50/25 split conflicted with the
+   risk numbers.
+
+7. **Product mix and demographics.** Claude suggested profiling segments by
+   department share rather than adding them to the PCA, and checking
+   demographic coverage. Coverage was 65%, 21%, and 3% across the segments,
+   so demographics were excluded from clustering and modeling.
+
+8. **Report text and assembly.** Claude drafted the PCA, k-means, logistic
+    regression, budget justification, the ten answers, the limitations
+    section, the executive summary, and the README. Claude also reorganized my
+    `.qmd` into report order (fixing list formatting, headings, and one
+    chunk-order dependency). Claude could not run R, so I rendered the report
+    myself and it rendered.
+
+## Where Claude was wrong or limited
+
+- Claude predicted that segment means would be "much higher" than medians;
+  the output showed the difference was modest.
+- Claude's first lean to keep PC4 was weakened by the PC scores (see item 4).
+- Claude could not run any of the code; every result came from my RStudio
+  session, and Claude read only the output I pasted.
